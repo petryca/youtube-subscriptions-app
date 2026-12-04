@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YTSUBS</title>
+<script>
+  /* Apply the cached theme before first paint. */
+  try { const t = localStorage.getItem("ytsubs.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="sheet">
+
+<header>
+  <div class="tb">
+    <div class="ttl"><h1><svg viewBox="0 0 46 32" aria-hidden="true"><rect x=".75" y=".75" width="44.5" height="30.5" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M19 10.5v11l9.5-5.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>YTSUBS</h1></div>
+    <div><span class="lbl">Channels</span><span class="v" id="mN">0</span></div>
+    <div><span class="lbl">Categories</span><span class="v" id="mC">0</span></div>
+    <div><span class="lbl">Last refresh</span><span class="s" id="mR">Never</span></div>
+  </div>
+  <div class="hr">
+    <div class="status" id="status" role="status" aria-live="polite"><span class="lbl">Status</span><span id="stText">Loading…</span></div>
+    <button class="nav" id="nRefresh" type="button" disabled title="Available in phase 4">Refresh</button>
+    <button class="nav" id="nCats" type="button" disabled title="Available in phase 5">Categories</button>
+    <button class="nav" id="nSettings" type="button" disabled title="Available in phase 3">Settings</button>
+  </div>
+</header>
+
+<div class="scale" id="strip" aria-hidden="true"></div>
+<nav class="legend" id="legend" aria-label="Filter by category"></nav>
+
+<div class="ctl">
+  <input id="q" type="search" placeholder="Search channel, @handle or description" aria-label="Search" autocomplete="off">
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" data-view="rank" aria-pressed="true">By activity</button>
+    <button type="button" data-view="group" aria-pressed="false">By category</button>
+    <button type="button" data-view="name" aria-pressed="false">A to Z</button>
+  </div>
+  <div class="seg" role="group" aria-label="Row density">
+    <button type="button" data-density="min" aria-pressed="false">Min</button>
+    <button type="button" data-density="max" aria-pressed="true">Max</button>
+  </div>
+  <span class="count" id="count" aria-live="polite"></span>
+</div>
+
+<main>
+  <table>
+    <thead id="th"></thead>
+    <tbody id="out"></tbody>
+  </table>
+</main>
+
+<footer>
+  <div><span class="lbl">Notes</span>YouTube subscriptions in categories. Rank 1 is the channel with the newest upload. Reads YouTube read-only; data is kept in a private GitHub repo.</div>
+  <div><span class="lbl">Account</span><span id="account">Not signed in</span></div>
+</footer>
+
+</div>
+</body>
+</html>

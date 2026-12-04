@@ -5,3 +5,6 @@ subscriptions.json
 
 # macOS
 .DS_Store
+
+# Local data folder (clone of the private data repo); never commit
+ytsubs-data/

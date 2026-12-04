@@ -141,7 +141,7 @@ function renderRemoved() {
         <td>${esc(c.name)} <span class="dim">${esc(c.handle || "")}</span></td>
         <td class="ct">${ctx.tag(c.category)}</td>
         <td class="lt">${esc(c.removedAt ? fmtDate(c.removedAt) : "")}</td>
-        <td class="ct"><button type="button" class="btn" data-purge="${esc(c.id)}"${ro ? " disabled" : ""}>Purge<span class="vh"> ${esc(c.name)}</span></button></td>
+        <td class="act"><button type="button" class="btn" data-purge="${esc(c.id)}"${ro ? " disabled" : ""}>Purge<span class="vh"> ${esc(c.name)}</span></button></td>
       </tr>`).join("")
     : `<tr><td class="empty" colspan="4">No removed channels.</td></tr>`;
   $("rmAll").disabled = ro || !rm.length;

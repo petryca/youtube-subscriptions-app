@@ -51,6 +51,7 @@ button:disabled{cursor:default;color:var(--dim)}
 .tb>div:last-child,.hr>:last-child{border-right:0}
 .tb .ttl{display:flex;align-items:center}
 .tb h1{margin:0;font-size:clamp(26px,3.6vw,40px);font-weight:600;line-height:1.05;letter-spacing:-.01em;display:flex;align-items:center;gap:14px}
+.tb h1 a{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
 .tb h1 svg{width:clamp(48px,6vw,72px);flex:none}
 .tb .v{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
 .tb .s{display:block;font-size:16px;font-weight:500}
@@ -62,7 +63,7 @@ button:disabled{cursor:default;color:var(--dim)}
 .status[data-state=ok] #stText{color:var(--ink)}
 .status[data-state=error] #stText{color:var(--alert)}
 .nav{min-height:48px;padding:0 16px;border:0;border-right:1px solid var(--line);background:transparent;font-size:14px;text-align:left}
-.nav:not(:disabled):hover{background:var(--hover)}
+.nav:not(:disabled):not([aria-pressed=true]):hover{background:var(--hover)}
 .nav[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
 
 @media(max-width:760px){
@@ -181,6 +182,10 @@ tr.chips td{padding-top:0}
 
 /* refresh report */
 table.rep td{vertical-align:top}
+/* action cell (Purge): the button fills the cell, no extra height, no keyline of its own */
+td.act,th.act{width:1%;padding:0;white-space:nowrap}
+#rmBody td{vertical-align:middle}
+td.act .btn{display:block;width:100%;min-height:0;padding:9px 16px;border-right:0}
 .dim{color:var(--dim);font-size:13px}
 
 /* avatars (Max only) */
@@ -208,8 +213,9 @@ body.min .av,body.min .ds{display:none}
 [hidden]{display:none!important}
 .sh{padding:14px 16px;border-bottom:1px solid var(--line)}
 .sh h2{margin:0;font-size:16px;font-weight:600}
-.sub{padding:18px 16px 8px;border-bottom:1px solid var(--line)}
-.view>.sub:not(:first-of-type){border-top:1px solid var(--line);margin-top:-1px}
+/* section heads: thick rules above and below, label centred (2px less at the bottom: caps carry no descenders) */
+.sub{display:flex;align-items:center;min-height:48px;padding:2px 16px 0;border-top:2px solid var(--line);border-bottom:2px solid var(--line);margin-top:-1px}
+#catHelp{border-bottom:2px solid var(--line)}
 .note{margin:0;padding:10px 16px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--dim);max-width:none}
 
 /* label / value rows */
@@ -284,6 +290,8 @@ body.min .av,body.min .ds{display:none}
 .xrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;align-items:center;border-bottom:1px solid var(--hair);font-size:14px}
 .xrow>*{padding:0 16px}
 .xrow .btn{padding:0 16px;border-right:0;border-left:1px solid var(--hair)}
+/* Remove and Exclude share one width, so their left edges line up */
+.xrow .btn,.xadd .btn{width:8em}
 .xid{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
 .empty-row{display:block;padding:12px 16px;color:var(--dim)}
 .xadd .btn{border-right:0;border-left:1px solid var(--hair);flex:none}

@@ -346,6 +346,13 @@ function showView(v) {
 $("nSettings").addEventListener("click", () => showView(view === "settings" ? "main" : "settings"));
 $("nCats").addEventListener("click", () => showView(view === "cats" ? "main" : "cats"));
 $("repClose").addEventListener("click", () => showView("main"));
+// The title goes back to the list without reloading (keeps sandbox and unsaved state); modified clicks open normally.
+$("home").addEventListener("click", e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  showView("main");
+  window.scrollTo(0, 0);
+});
 
 /* ---------- Google sign-in ---------- */
 

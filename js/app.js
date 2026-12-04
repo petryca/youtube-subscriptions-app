@@ -1,7 +1,7 @@
 // Start-up, state and rendering of the main view.
 
-import { $, esc, norm, isHex, fmtDate, fmtDateTime, relTime, setStatus, textOn, lowOnGround, resetTheme } from "./ui.js";
-import { readCache, writeCache, loadLocalSample, isValidData } from "./store.js";
+import { $, esc, norm, isHex, fmtDate, fmtDateTime, relTime, setStatus, textOn, lowOnGround, resetTheme, choose } from "./ui.js";
+import * as store from "./store.js";
 
 const THEMES = ["electric", "cyberpunk", "steel"];
 const UNCAT = "uncat";
@@ -231,24 +231,93 @@ $("out").addEventListener("error", e => {
   box.setAttribute("aria-hidden", "true");
 }, true);
 
-/* ---------- start ---------- */
+/* ---------- views: main list / settings ---------- */
 
-async function start() {
-  renderControls();
-  const cached = readCache();
-  if (isValidData(cached)) {
-    setData(cached);
-    setStatus("Cached copy");
-  }
-  const local = await loadLocalSample();
-  if (isValidData(local)) {
-    setData(local);
-    writeCache(local);
-    setStatus("Local data file loaded", "ok");
-  } else if (!data) {
-    setStatus("No data yet. Connect the data repo in Settings.", "error");
-    $("out").innerHTML = `<tr><td class="empty" colspan="5">No data loaded.</td></tr>`;
-  }
+let view = "main";
+function showView(v) {
+  view = v;
+  $("vMain").hidden = v !== "main";
+  $("vSettings").hidden = v !== "settings";
+  $("nSettings").setAttribute("aria-pressed", v === "settings");
+  if (v === "settings") { fillRepoForm(); $("setT").scrollIntoView({ block: "nearest" }); }
+}
+$("nSettings").addEventListener("click", () => showView(view === "settings" ? "main" : "settings"));
+
+/* ---------- settings: GitHub connection ---------- */
+
+function fillRepoForm() {
+  const r = store.getRepo();
+  $("gOwner").value = r.owner;
+  $("gRepo").value = r.repo;
+  $("gPath").value = r.path;
+  $("gBranch").value = r.branch;
+  $("gToken").value = "";
+  $("gToken").placeholder = store.hasToken() ? "Saved (hidden). Type to replace." : "github_pat_…";
+  $("gForget").disabled = !store.hasToken();
 }
 
-start();
+const formRepo = () => ({ owner: $("gOwner").value.trim(), repo: $("gRepo").value.trim(), path: $("gPath").value.trim(), branch: $("gBranch").value.trim() });
+
+function showResult(lines, ok) {
+  const box = $("gResult");
+  box.replaceChildren(...[].concat(lines).map(t => Object.assign(document.createElement("p"), { textContent: t })));
+  box.dataset.state = ok ? "ok" : "error";
+  box.hidden = false;
+}
+
+$("repoForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (store.isDirty()) { showResult("Unsaved changes are still being saved. Try again in a few seconds.", false); return; }
+  store.setRepo(formRepo());
+  const t = $("gToken").value.trim();
+  if (t) store.setToken(t);
+  fillRepoForm();
+  showResult("Saved. Loading the data file…", true);
+  const ok = await store.reconnect();
+  showResult(ok ? "Saved and loaded from GitHub." : $("stText").textContent, !!ok);
+});
+
+$("gTest").addEventListener("click", async () => {
+  showResult("Testing…", true);
+  const res = await store.testConnection(formRepo(), $("gToken").value.trim());
+  showResult(res.lines, res.ok);
+});
+
+$("gForget").addEventListener("click", async () => {
+  const ok = await choose({
+    title: "Remove the GitHub token?",
+    text: "The app stays usable read-only from the cached copy. You can paste the token again at any time.",
+    choices: [{ label: "Remove token", value: true, primary: true }, { label: "Cancel", value: false }],
+    cancel: false,
+  });
+  if (!ok) return;
+  store.setToken("");
+  fillRepoForm();
+  await store.reconnect();
+  showResult("Token removed from this browser.", true);
+});
+
+$("dlJson").addEventListener("click", () => store.download());
+
+/* ---------- start ---------- */
+
+store.connect({
+  onData: setData,
+  onConflict: info => choose({
+    title: "The data file changed on GitHub",
+    text: [
+      "Someone (or this app in another window) saved the file after this copy was loaded.",
+      info ? `Latest commit: "${info.message}"${info.date ? `, ${fmtDateTime(info.date)}` : ""}.` : "",
+      "Load theirs discards the changes made here. Keep mine overwrites the file on GitHub; the other version stays in the repo history.",
+    ].filter(Boolean),
+    choices: [
+      { label: "Load theirs", value: "theirs", primary: true },
+      { label: "Keep mine", value: "mine" },
+    ],
+  }),
+});
+
+renderControls();
+store.init().then(() => {
+  if (!data) $("out").innerHTML = `<tr><td class="empty" colspan="5">No data loaded. Open Settings and connect the data repo.</td></tr>`;
+});

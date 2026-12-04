@@ -140,3 +140,53 @@ export function textOn(fill) {
 
 /** True when a fill is too close to the ground and its swatch needs an outline. */
 export const lowOnGround = fill => contrast(fill, theme().ground) < 1.5;
+
+/* ---------- dialogs ----------
+   Native <dialog> with showModal(): focus is trapped and the page behind is inert.
+   Drawn as a framed sheet panel over the --scrim (see STYLE.md). */
+
+/**
+ * Ask the user to choose. choices: [{ label, value, primary }].
+ * cancel: value returned on Escape; when undefined, Escape is ignored (a choice is required).
+ */
+export function choose({ title, text = [], choices, cancel }) {
+  return new Promise(resolve => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "dlg";
+    const id = "dlg" + Math.random().toString(36).slice(2, 7);
+    dlg.setAttribute("aria-labelledby", id);
+
+    const head = document.createElement("div");
+    head.className = "sh";
+    const h = document.createElement("h2");
+    h.id = id;
+    h.textContent = title;
+    head.append(h);
+
+    const body = document.createElement("div");
+    body.className = "dlgb";
+    for (const t of [].concat(text)) {
+      const p = document.createElement("p");
+      p.textContent = t;
+      body.append(p);
+    }
+
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    let result = cancel;
+    for (const c of choices) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn" + (c.primary ? " pri" : "");
+      b.textContent = c.label;
+      b.addEventListener("click", () => { result = c.value; dlg.close(); });
+      acts.append(b);
+    }
+
+    dlg.addEventListener("cancel", e => { if (cancel === undefined) e.preventDefault(); });
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
+    dlg.append(head, body, acts);
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}

@@ -57,7 +57,7 @@ button:disabled{cursor:default;color:var(--dim)}
 
 /* second row: status line + navigation cells */
 .hr>*{border-right:1px solid var(--line)}
-.status{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;font-size:14px;color:var(--dim)}
+.status{display:flex;align-items:baseline;align-self:stretch;flex-wrap:wrap;column-gap:12px;padding-block:14px;min-height:48px;padding:0 16px;font-size:14px;color:var(--dim)}
 .status .lbl{display:inline}
 .status[data-state=ok] #stText{color:var(--ink)}
 .status[data-state=error] #stText{color:var(--alert)}
@@ -180,6 +180,49 @@ body.min .av,body.min .ds{display:none}
   td.ct,th.ct{display:none}
   .ct2{display:block;margin-top:5px}
 }
+
+/* =========================================================
+   Sections of the sheet: settings, category management
+   ========================================================= */
+[hidden]{display:none!important}
+.sh{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh h2{margin:0;font-size:16px;font-weight:600}
+.sub{padding:18px 16px 8px;border-bottom:1px solid var(--line)}
+.view>.sub:not(:first-of-type){border-top:1px solid var(--line);margin-top:-1px}
+.note{margin:0;padding:10px 16px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--dim);max-width:none}
+
+/* label / value rows */
+.form{display:grid;grid-template-columns:minmax(9em,1fr) minmax(0,3fr);margin:0}
+.fl{display:flex;align-items:center;padding:0 16px;min-height:48px;border-bottom:1px solid var(--hair);border-right:1px solid var(--hair);font-size:13px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.fv{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--hair)}
+.fv input{width:100%;min-height:47px;padding:0 16px;font-size:16px;background:transparent;border:0;border-radius:0}
+.fv input::placeholder{color:var(--dim)}
+.fv input:focus-visible{outline-offset:-3px}
+.fv .ro{padding:0 16px;font-size:14px;color:var(--dim)}
+@media(max-width:700px){
+  .form{grid-template-columns:1fr}
+  .fl{min-height:0;padding:10px 10px 0;border:0}
+  .fv input{padding:0 10px}
+  .fv .ro{padding:0 10px}
+}
+
+/* buttons: rectangular cells */
+.acts{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.btn{min-height:48px;padding:0 16px;border:0;border-right:1px solid var(--line);background:transparent;font-size:14px;text-align:left}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--ink);color:var(--on-ink)}
+.btn:disabled{background:transparent;color:var(--dim)}
+.result{padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.result p{margin:0}
+.result[data-state=error]{color:var(--alert)}
+
+/* dialogs: framed panel over the scrim */
+.dlg{width:min(560px,calc(100vw - 24px));padding:0;border:1px solid var(--line);background:var(--ground);color:var(--ink)}
+.dlg::backdrop{background:var(--scrim)}
+.dlgb{padding:6px 16px}
+.dlgb p{margin:10px 0;font-size:14px}
+.dlg .acts{border-top:1px solid var(--line);border-bottom:0}
+.dlg .acts .btn:last-child{border-right:0}
 
 /* =========================================================
    Footer

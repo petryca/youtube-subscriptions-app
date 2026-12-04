@@ -27,10 +27,11 @@
     <div class="status" id="status" role="status" aria-live="polite"><span class="lbl">Status</span><span id="stText">Loading…</span></div>
     <button class="nav" id="nRefresh" type="button" disabled title="Available in phase 4">Refresh</button>
     <button class="nav" id="nCats" type="button" disabled title="Available in phase 5">Categories</button>
-    <button class="nav" id="nSettings" type="button" disabled title="Available in phase 3">Settings</button>
+    <button class="nav" id="nSettings" type="button" aria-pressed="false" aria-controls="vSettings">Settings</button>
   </div>
 </header>
 
+<div id="vMain">
 <div class="scale" id="strip" aria-hidden="true"></div>
 <nav class="legend" id="legend" aria-label="Filter by category"></nav>
 
@@ -54,6 +55,36 @@
     <tbody id="out"></tbody>
   </table>
 </main>
+</div>
+
+<section id="vSettings" class="view" hidden aria-labelledby="setT">
+  <div class="sh"><h2 id="setT">Settings</h2></div>
+
+  <div class="sub"><span class="lbl">Google</span></div>
+  <div class="form">
+    <span class="fl">Account</span><div class="fv"><span class="ro">Sign-in comes with Refresh (phase 4).</span></div>
+  </div>
+
+  <div class="sub"><span class="lbl">GitHub data repo</span></div>
+  <form class="form" id="repoForm" autocomplete="off">
+    <label class="fl" for="gOwner">Owner</label><div class="fv"><input id="gOwner" name="owner" required spellcheck="false" autocapitalize="off"></div>
+    <label class="fl" for="gRepo">Repo</label><div class="fv"><input id="gRepo" name="repo" required spellcheck="false" autocapitalize="off"></div>
+    <label class="fl" for="gPath">File path</label><div class="fv"><input id="gPath" name="path" required spellcheck="false" autocapitalize="off"></div>
+    <label class="fl" for="gBranch">Branch</label><div class="fv"><input id="gBranch" name="branch" required spellcheck="false" autocapitalize="off"></div>
+    <label class="fl" for="gToken">Token</label><div class="fv"><input id="gToken" name="token" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="gTokenNote"></div>
+  </form>
+  <p class="note" id="gTokenNote">Fine-grained personal access token: access to the data repo only, permission Contents: read and write. It is kept in this browser only and sent only to api.github.com. A Safari Dock app has its own storage, so enter it there once too.</p>
+  <div class="acts">
+    <button class="btn pri" type="submit" form="repoForm" id="gSave">Save</button>
+    <button class="btn" type="button" id="gTest">Test connection</button>
+    <button class="btn" type="button" id="gForget">Remove token</button>
+  </div>
+  <div class="result" id="gResult" role="status" aria-live="polite" hidden></div>
+
+  <div class="sub"><span class="lbl">Backup</span></div>
+  <p class="note">Every save is a commit in the data repo, so its history is the undo history. Download a copy for an extra local backup.</p>
+  <div class="acts"><button class="btn" type="button" id="dlJson">Download JSON</button></div>
+</section>
 
 <footer>
   <div><span class="lbl">Notes</span>YouTube subscriptions in categories. Rank 1 is the channel with the newest upload. Reads YouTube read-only; data is kept in a private GitHub repo.</div>

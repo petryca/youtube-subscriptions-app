@@ -10,7 +10,7 @@ export const config = {
     owner: "petryca",
     repo: "ytsubs-data",
     path: "subscriptions.json",
-    branch: "main",
+    branch: "master",
   },
 
   // Local development only: the gitignored clone of the data repo, served by

@@ -11,8 +11,8 @@
    is calculated. Optional per-theme overrides: --dim.
    ========================================================= */
 :root,[data-theme=electric]{--ground:#1b3864;--ink:#7aafff}
-[data-theme=cyberpunk]{--ground:#1c641b;--ink:#3cd93b}
-[data-theme=steel]{--ground:#282c33;--ink:#78849a}
+[data-theme=cyberpunk]{--ground:#025305;--ink:#3cd93b}
+[data-theme=steel]{--ground:#1b1f25;--ink:#8895ab}
 
 /* calculated (normally no need to edit) */
 :root{

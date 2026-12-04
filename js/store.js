@@ -11,6 +11,9 @@ import { setStatus } from "./ui.js";
 const API = "https://api.github.com";
 const K = { cache: "ytsubs.data", repo: "ytsubs.repo", token: "ytsubs.token" };
 const SAVE_DELAY = 3000;
+const IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/** Development only: http://localhost:8765/?sandbox edits the local data file in memory, never saves. */
+const SANDBOX = IS_LOCAL && new URLSearchParams(location.search).has("sandbox");
 
 /* ---------- state ---------- */
 
@@ -22,6 +25,11 @@ let messages = [];        // commit message parts not yet saved
 let timer = null;
 let saving = false;
 let readOnly = "";        // reason, or "" when saving is possible
+let baseline = null;      // canonical JSON of the version on GitHub, to skip saves that change nothing
+let holdUntil = 0;        // saves wait until this time (undo period)
+
+/** The data without its volatile "updated" stamp, for comparing versions. */
+const canonical = d => JSON.stringify({ ...d, updated: undefined });
 
 const hooks = { data: () => {}, conflict: async () => "theirs" };
 
@@ -63,6 +71,7 @@ function readCache() {
 }
 
 function writeCache() {
+  if (SANDBOX) return;
   try {
     localStorage.setItem(K.cache, JSON.stringify({ data, sha, dirty: isDirty(), messages, repo: repoKey(getRepo()) }));
   } catch { /* storage full or blocked: memory still works */ }
@@ -153,6 +162,7 @@ async function lastCommit(r = getRepo()) {
 function replace(d, s) {
   data = d;
   sha = s;
+  baseline = canonical(d);
   messages = [];
   rev = savedRev = 0;
   writeCache();
@@ -161,6 +171,12 @@ function replace(d, s) {
 
 /** Start-up: cached copy first, then GitHub (or the local dev file when no token). */
 export async function init() {
+  if (SANDBOX) {
+    const local = await loadLocalSample();
+    if (local) replace(local, null);
+    setStatus(local ? "Sandbox: changes are not saved" : "Sandbox: no local data file", local ? "" : "error");
+    return;
+  }
   const cached = readCache();
   const sameRepo = cached && (!cached.repo || cached.repo === repoKey(getRepo()));
   if (cached) {
@@ -207,7 +223,7 @@ export async function loadRemote() {
 
 /** Development only: the gitignored local clone of the data repo, served by the dev server. */
 async function loadLocalSample() {
-  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
+  if (!IS_LOCAL) return null;
   try {
     const res = await fetch(config.devSample, { cache: "no-store" });
     if (!res.ok) return null;
@@ -241,6 +257,16 @@ function scheduleSave(delay = SAVE_DELAY) {
 /** Save now instead of waiting for the debounce. */
 export function flush() { if (isDirty()) scheduleSave(0); }
 
+/** Keep saves waiting for ms (for example an undo period). release() ends the wait early. */
+export function hold(ms) { holdUntil = Date.now() + ms; }
+export function release() { holdUntil = 0; if (isDirty()) scheduleSave(); }
+
+/** Remove a pending commit message part (for example after an undo). */
+export function dropMessage(m) {
+  const i = messages.lastIndexOf(m);
+  if (i >= 0) messages.splice(i, 1);
+}
+
 function commitMessage(parts) {
   const uniq = [...new Set(parts)];
   if (!uniq.length) return "Update data";
@@ -257,13 +283,25 @@ export function isoNow() {
 }
 
 async function save() {
+  if (SANDBOX) { setStatus("Sandbox: changes are not saved"); return; }
   if (!isDirty() || saving || readOnly) return;
+  const wait = holdUntil - Date.now();
+  if (wait > 0) { scheduleSave(wait + 50); setStatus("Unsaved changes (waiting for undo period)"); return; }
+  if (canonical(data) === baseline) {
+    // Net result equals the version on GitHub (for example a change and its undo): nothing to commit.
+    savedRev = rev;
+    messages = [];
+    writeCache();
+    setStatus("Saved", "ok");
+    return;
+  }
   saving = true;
   setStatus("Saving…");
   const r = getRepo();
   const parts = messages.slice();
   const atRev = rev;
   data.updated = isoNow();
+  const snapshot = canonical(data);
   const body = {
     message: commitMessage(parts),
     content: b64encode(JSON.stringify(data, null, 2) + "\n"),
@@ -273,6 +311,7 @@ async function save() {
   try {
     const res = await gh("PUT", contentsUrl(r), { body });
     sha = res.content.sha;
+    baseline = snapshot;
     savedRev = atRev;
     messages = messages.slice(parts.length); // keep parts added during the save
     writeCache();
@@ -311,7 +350,7 @@ async function resolveConflict(remote) {
 }
 
 window.addEventListener("beforeunload", e => {
-  if (isDirty() || saving) { e.preventDefault(); e.returnValue = ""; }
+  if (!SANDBOX && (isDirty() || saving)) { e.preventDefault(); e.returnValue = ""; }
 });
 
 /* ---------- settings helpers ---------- */

@@ -27,7 +27,7 @@
   <div class="hr">
     <div class="status" id="status" role="status" aria-live="polite"><span class="lbl">Status</span><span id="stText">Loading…</span></div>
     <button class="nav" id="nRefresh" type="button" disabled>Refresh</button>
-    <button class="nav" id="nCats" type="button" disabled title="Available in phase 5">Categories</button>
+    <button class="nav" id="nCats" type="button" aria-pressed="false" aria-controls="vCats">Categories</button>
     <button class="nav" id="nSettings" type="button" aria-pressed="false" aria-controls="vSettings">Settings</button>
   </div>
 </header>
@@ -57,6 +57,27 @@
   </table>
 </main>
 </div>
+
+<section id="vCats" class="view" hidden aria-labelledby="catT">
+  <div class="sh"><h2 id="catT">Categories</h2></div>
+  <p class="note" id="catHelp">Drag the handle to reorder, or focus it, press Space, move with the arrow keys and press Space again. The order is used everywhere. Keywords are used only for suggestions.</p>
+  <p class="note" id="catRo" hidden>Read-only: add the GitHub token in Settings to edit categories.</p>
+  <div class="crow chead" aria-hidden="true"><span></span><span>Colour</span><span>Name</span><span class="cnt">Ch.</span><span>Keywords</span><span></span></div>
+  <ol class="clist" id="catList"></ol>
+  <div class="undo" id="undoBar" hidden><span id="undoText" role="status"></span><button class="btn pri" type="button" id="undoBtn">Undo</button></div>
+
+  <div class="sub"><span class="lbl">New category</span></div>
+  <form class="crow cnew" id="catNew" autocomplete="off">
+    <span></span>
+    <label class="cc"><span class="vh">Colour</span><input type="color" id="ncColour"></label>
+    <input class="cname" id="ncName" placeholder="Name" aria-label="Name of the new category" spellcheck="false" required>
+    <span class="cnt"></span>
+    <input class="ckw" id="ncKeywords" placeholder="keywords, comma separated" aria-label="Keywords for the new category" spellcheck="false">
+    <button class="btn pri" type="submit">Add</button>
+  </form>
+  <p class="result" id="catMsg" role="status" hidden></p>
+  <div class="vh" id="liveCats" aria-live="assertive"></div>
+</section>
 
 <section id="vSettings" class="view" hidden aria-labelledby="setT">
   <div class="sh"><h2 id="setT">Settings</h2></div>

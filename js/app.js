@@ -4,6 +4,7 @@ import { $, esc, norm, isHex, fmtDate, fmtDateTime, relTime, today, setStatus, t
 import * as store from "./store.js";
 import * as yt from "./youtube.js";
 import { applyRefresh, refreshMessage } from "./refresh.js";
+import * as cats from "./categories.js";
 
 const THEMES = ["electric", "cyberpunk", "steel"];
 const UNCAT = "uncat";
@@ -13,6 +14,7 @@ const UNCAT = "uncat";
 let data = null;    // the subscriptions.json object
 let list = [];      // visible channels: subscribed, not excluded, with computed rank
 let openChips = null; // channel ID whose chip row was opened from its tag
+let view = "main";    // main | settings | cats | report
 const ui = { filter: "all", view: "rank", density: "max", q: "" };
 
 try { Object.assign(ui, JSON.parse(localStorage.getItem("ytsubs.ui") || "{}"), { q: "" }); } catch {}
@@ -218,6 +220,7 @@ function setData(d) {
   derive();
   render();
   updateRefreshButton();
+  if (view === "cats") cats.render();
 }
 
 /* ---------- events: list ---------- */
@@ -296,17 +299,20 @@ $("out").addEventListener("error", e => {
 
 /* ---------- views: main list / settings / report ---------- */
 
-let view = "main";
 function showView(v) {
   view = v;
   $("vMain").hidden = v !== "main";
   $("vSettings").hidden = v !== "settings";
   $("vReport").hidden = v !== "report";
+  $("vCats").hidden = v !== "cats";
   $("nSettings").setAttribute("aria-pressed", v === "settings");
+  $("nCats").setAttribute("aria-pressed", v === "cats");
+  if (v === "cats") { cats.opened(); $("catT").scrollIntoView({ block: "nearest" }); }
   if (v === "settings") { fillRepoForm(); updateAccount(); $("setT").scrollIntoView({ block: "nearest" }); }
   if (v === "report") { $("repT").focus({ preventScroll: true }); $("repT").scrollIntoView({ block: "nearest" }); }
 }
 $("nSettings").addEventListener("click", () => showView(view === "settings" ? "main" : "settings"));
+$("nCats").addEventListener("click", () => showView(view === "cats" ? "main" : "cats"));
 $("repClose").addEventListener("click", () => showView("main"));
 
 /* ---------- Google sign-in ---------- */
@@ -492,6 +498,7 @@ store.connect({
   }),
 });
 
+cats.init({ getData: () => data, countOf: id => countIn(id) });
 renderControls();
 updateAccount();
 yt.init().then(() => { updateAccount(); updateRefreshButton(); });

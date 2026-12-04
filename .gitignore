@@ -1,0 +1,7 @@
+# Personal data and design reference: never publish
+reference/
+subscriptions.json
+*.data.json
+
+# macOS
+.DS_Store

@@ -76,5 +76,6 @@ Open http://localhost:8765.
 | `js/settings.js` | Theme switcher, exclusions, removed channels |
 | `js/ui.js` | Escaping, dates, colour and contrast, dialogs, status line |
 | `js/config.js` | Google client ID and the default data repo |
+| `icons/`, `manifest.webmanifest` | Favicon and Dock / Home Screen icons (Electric colours), drawn by `tools/make_icons.py` |
 
 Project rules for Claude Code are in `CLAUDE.md`, the build brief in `BRIEF.md`, the visual language in `STYLE.md`.

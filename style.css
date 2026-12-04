@@ -57,7 +57,7 @@ button:disabled{cursor:default;color:var(--dim)}
 
 /* second row: status line + navigation cells */
 .hr>*{border-right:1px solid var(--line)}
-.status{display:flex;align-items:baseline;align-self:stretch;flex-wrap:wrap;column-gap:12px;padding-block:14px;min-height:48px;padding:0 16px;font-size:14px;color:var(--dim)}
+.status{display:flex;align-items:baseline;align-self:stretch;flex-wrap:wrap;column-gap:12px;min-height:48px;padding:13px 16px;font-size:14px;color:var(--dim)}
 .status .lbl{display:inline}
 .status[data-state=ok] #stText{color:var(--ink)}
 .status[data-state=error] #stText{color:var(--alert)}

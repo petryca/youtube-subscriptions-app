@@ -5,8 +5,10 @@ import * as store from "./store.js";
 import * as yt from "./youtube.js";
 import { applyRefresh, refreshMessage } from "./refresh.js";
 import * as cats from "./categories.js";
+import * as settings from "./settings.js";
+import { suggest } from "./suggest.js";
 
-const THEMES = ["electric", "cyberpunk", "steel"];
+const THEMES = settings.THEMES.map(t => t.id);
 const UNCAT = "uncat";
 
 /* ---------- state ---------- */
@@ -57,7 +59,10 @@ function derive() {
       cat: catIds.has(ch.category) ? ch.category : UNCAT,
     }))
     .sort(byActivity);
-  list.forEach((c, i) => { c.rank = i + 1; });
+  list.forEach((c, i) => {
+    c.rank = i + 1;
+    c.sug = c.cat === UNCAT ? suggest(c, data.categories) : null;
+  });
 }
 
 const catById = id => data.categories.find(c => c.id === id);
@@ -140,7 +145,8 @@ function chipRow(c, cols) {
   const chips = data.categories.map(cat => {
     const p = paint(cat.id);
     const on = c.cat === cat.id;
-    return `<button type="button" class="chip" data-assign="${esc(cat.id)}" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(cat.name)}" aria-label="${esc(cat.name)}"><i class="sw8 ${p.cls}" style="${p.style}"></i><span class="cn">${esc(cat.name)}</span></button>`;
+    const sug = c.sug === cat.id;
+    return `<button type="button" class="chip${sug ? " sug" : ""}" data-assign="${esc(cat.id)}" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(cat.name)}${sug ? " (suggested)" : ""}" aria-label="${esc(cat.name)}${sug ? ", suggested" : ""}"><i class="sw8 ${p.cls}" style="${p.style}"></i><span class="cn">${esc(cat.name)}</span></button>`;
   }).join("");
   return `<tr class="chips" data-for="${esc(c.id)}"><td class="rk"></td><td colspan="${cols - 1}"><div class="chiprow" role="group" aria-label="Assign ${esc(c.name)} to a category">${chips}</div></td></tr>`;
 }
@@ -181,8 +187,14 @@ function renderTable() {
     return;
   }
 
+  const uncat = rows.filter(c => c.cat === UNCAT);
+  const withSug = uncat.filter(c => c.sug).length;
+  const bar = uncat.length
+    ? `<tr class="sugbar"><td colspan="${cols}"><div><span>${uncat.length} uncategorised · ${withSug ? `${withSug} with a suggestion (outlined chip)` : "no suggestions"}</span>${withSug ? `<button type="button" class="btn" id="assignAll">Assign all suggestions</button>` : ""}</div></td></tr>`
+    : "";
+
   if (grouped) {
-    $("out").innerHTML = order().map(id => {
+    $("out").innerHTML = bar + order().map(id => {
       const g = rows.filter(c => c.cat === id);
       if (!g.length) return "";
       const p = paint(id);
@@ -190,7 +202,7 @@ function renderTable() {
     }).join("");
   } else {
     if (ui.view === "name") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "cs"));
-    $("out").innerHTML = rows.map(c => row(c, false, cols)).join("");
+    $("out").innerHTML = bar + rows.map(c => row(c, false, cols)).join("");
   }
 }
 
@@ -221,6 +233,7 @@ function setData(d) {
   render();
   updateRefreshButton();
   if (view === "cats") cats.render();
+  if (view === "settings") settings.render();
 }
 
 /* ---------- events: list ---------- */
@@ -261,7 +274,26 @@ $("out").addEventListener("click", e => {
   }
   const chip = e.target.closest("[data-assign]");
   if (chip) assign(chip.dataset.id, chip.dataset.assign);
+  if (e.target.closest("#assignAll")) assignAll();
 });
+
+async function assignAll() {
+  const todo = list.filter(c => c.cat === UNCAT && c.sug);
+  if (!todo.length) return;
+  const ok = await choose({
+    title: `Assign ${todo.length} suggestion${todo.length === 1 ? "" : "s"}?`,
+    text: [
+      `${todo.length} uncategorised channel${todo.length === 1 ? "" : "s"} will move to the suggested category:`,
+      ...todo.slice(0, 12).map(c => `${c.name} → ${catName(c.sug)}`),
+      ...(todo.length > 12 ? [`and ${todo.length - 12} more.`] : []),
+    ],
+    choices: [{ label: "Assign", value: true, primary: true }, { label: "Cancel", value: false }],
+    cancel: false,
+  });
+  if (!ok) return;
+  store.change(d => { for (const c of todo) d.channels[c.id].category = c.sug; },
+    `Assign ${todo.length} channel${todo.length === 1 ? "" : "s"} by suggestion`);
+}
 
 // Escape closes a chip row that was opened from a tag.
 $("out").addEventListener("keydown", e => {
@@ -308,7 +340,7 @@ function showView(v) {
   $("nSettings").setAttribute("aria-pressed", v === "settings");
   $("nCats").setAttribute("aria-pressed", v === "cats");
   if (v === "cats") { cats.opened(); $("catT").scrollIntoView({ block: "nearest" }); }
-  if (v === "settings") { fillRepoForm(); updateAccount(); $("setT").scrollIntoView({ block: "nearest" }); }
+  if (v === "settings") { fillRepoForm(); updateAccount(); settings.render(); $("setT").scrollIntoView({ block: "nearest" }); }
   if (v === "report") { $("repT").focus({ preventScroll: true }); $("repT").scrollIntoView({ block: "nearest" }); }
 }
 $("nSettings").addEventListener("click", () => showView(view === "settings" ? "main" : "settings"));
@@ -404,7 +436,10 @@ function renderReport(r) {
     `<div class="form">${facts.map(([k, v]) => `<span class="fl">${esc(k)}</span><div class="fv"><span class="ro">${esc(v)}</span></div>`).join("")}</div>` +
     (r.added.length + r.back.length + r.removed.length + r.renamed.length + r.notFound.length + r.matched.length === 0
       ? `<p class="empty">No changes since the last refresh.</p>` : "") +
-    repTable("Added: in Uncategorised", r.added, [{ head: "Channel", cell: name }]) +
+    repTable("Added: in Uncategorised", r.added, [
+      { head: "Channel", cell: name },
+      { head: "Suggestion", cls: "ct", cell: it => { const s = data.channels[it.id] && suggest(data.channels[it.id], data.categories); return s ? tag(s) : `<span class="dim">none</span>`; } },
+    ]) +
     repTable("Back: category restored", r.back, [{ head: "Channel", cell: name }, { head: "Category", cls: "ct", cell: cat }]) +
     repTable("Removed: unsubscribed", r.removed, [{ head: "Channel", cell: name }, { head: "Category", cls: "ct", cell: cat }]) +
     repTable("Renamed", r.renamed, [
@@ -499,6 +534,7 @@ store.connect({
 });
 
 cats.init({ getData: () => data, countOf: id => countIn(id) });
+settings.init({ getData: () => data, tag: id => tag(id), applyTheme: id => { applyTheme(id); if (data) render(); } });
 renderControls();
 updateAccount();
 yt.init().then(() => { updateAccount(); updateRefreshButton(); });

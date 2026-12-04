@@ -108,6 +108,27 @@
   </div>
   <div class="result" id="gResult" role="status" aria-live="polite" hidden></div>
 
+  <div class="sub"><span class="lbl">Theme</span></div>
+  <p class="note">Each theme is two colours, set at the top of style.css. Contrast is measured on ground: ink should reach 4.5, dim text 3.</p>
+  <div class="themes" id="themeList" role="radiogroup" aria-label="Theme"></div>
+
+  <div class="sub"><span class="lbl">Exclusions</span></div>
+  <p class="note">Channels never listed. Matched by channel ID, or by exact name until the next refresh fills in the ID. A channel you remove from this list appears again after the next refresh.</p>
+  <ul class="xlist" id="exList"></ul>
+  <form class="form" id="exAdd" autocomplete="off">
+    <label class="fl" for="exInput">Add</label>
+    <div class="fv xadd"><input id="exInput" placeholder="Name, channel URL, UC… ID or @handle" spellcheck="false" autocapitalize="off"><button class="btn pri" type="submit">Exclude</button></div>
+  </form>
+  <p class="result" id="exMsg" data-state="error" role="status" hidden></p>
+
+  <div class="sub"><span class="lbl">Removed channels</span></div>
+  <p class="note">Channels you unsubscribed from keep their category, so it returns if you subscribe again. Purge to forget them.</p>
+  <table class="rep">
+    <thead><tr><th>Channel</th><th class="ct">Former category</th><th class="lt">Removed</th><th class="ct"><span class="vh">Action</span></th></tr></thead>
+    <tbody id="rmBody"></tbody>
+  </table>
+  <div class="acts"><button class="btn" type="button" id="rmAll">Purge all</button></div>
+
   <div class="sub"><span class="lbl">Backup</span></div>
   <p class="note">Every save is a commit in the data repo, so its history is the undo history. Download a copy for an extra local backup.</p>
   <div class="acts"><button class="btn" type="button" id="dlJson">Download JSON</button></div>

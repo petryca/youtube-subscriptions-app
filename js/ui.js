@@ -28,12 +28,13 @@ export function fmtDateTime(iso) {
   return isNaN(d) ? "" : d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-/** Compact relative age: "5 h", "3 d", "5 wk", "4 mo", "2 yr". */
+/** Compact relative age: "27 min", "5 h", "3 d", "5 wk", "4 mo", "2 yr". */
 export function relTime(iso, now = Date.now()) {
   const t = Date.parse(iso);
   if (isNaN(t)) return "";
   const d = Math.max(0, now - t) / DAY;
-  if (d < 1 / 24) return "now";
+  if (d < 1 / 1440) return "now";
+  if (d < 1 / 24) return Math.floor(d * 1440) + " min";
   if (d < 1) return Math.floor(d * 24) + " h";
   if (d < 14) return Math.floor(d) + " d";
   if (d < 61) return Math.floor(d / 7) + " wk";

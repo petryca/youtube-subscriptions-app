@@ -218,12 +218,13 @@ async function loadLocalSample() {
 
 /* ---------- change and save ---------- */
 
-/** Apply a change: fn(data) mutates the data; message is a short commit message part. */
+/** Apply a change: fn(data) mutates the data; message is a short commit message part (or a function returning one). */
 export function change(fn, message) {
   if (!data) return false;
   if (readOnly) { setStatus(`Read-only: ${readOnly}`, "error"); return false; }
   fn(data);
   rev++;
+  if (typeof message === "function") message = message(data);
   if (message) messages.push(message);
   writeCache();
   hooks.data(data);
@@ -244,10 +245,12 @@ function commitMessage(parts) {
   const uniq = [...new Set(parts)];
   if (!uniq.length) return "Update data";
   if (uniq.length === 1) return uniq[0];
+  const list = uniq.map(m => "- " + m).join("\n");
+  if (uniq.every(m => m.startsWith("Assign "))) return `Assign ${uniq.length} channels\n\n${list}`;
   return `${uniq[0]} and ${uniq.length - 1} more change${uniq.length > 2 ? "s" : ""}\n\n${uniq.map(m => "- " + m).join("\n")}`;
 }
 
-function isoNow() {
+export function isoNow() {
   const d = new Date(), off = -d.getTimezoneOffset(), p = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
   const local = new Date(d.getTime() + off * 6e4).toISOString().slice(0, 19);
   return `${local}${off >= 0 ? "+" : "-"}${p(off / 60)}:${p(off % 60)}`;

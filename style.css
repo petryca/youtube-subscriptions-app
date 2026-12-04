@@ -162,6 +162,27 @@ tr.gh .sw8{margin-right:10px;vertical-align:-2px}
 tr.gh small{color:var(--dim);font-weight:400;margin-left:8px;font-size:15px}
 .empty{padding:40px 14px;text-align:center;color:var(--dim)}
 
+/* category tag as a button (opens the chip row); sits above the stretched row link */
+.tagb{position:relative;z-index:1;border:0;line-height:inherit;cursor:pointer}
+.tagb:hover,.tagb[aria-expanded=true]{outline:1px solid var(--ink);outline-offset:1px}
+
+/* chip row: assign a category */
+tr.haschips td{border-bottom:0}
+tbody tr.chips:hover td{background:transparent}
+tr.chips td{padding-top:0}
+.chiprow{display:flex;flex-wrap:wrap;margin-left:-11px}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 11px;border:0;background:transparent;font-size:13px;color:var(--dim)}
+.chip:hover{background:var(--hover);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.chip.sug .sw8{outline:2px solid var(--ink);outline-offset:2px}
+.chip .cn{display:none}
+@media(min-width:1000px){.chip .cn{display:inline}.chip{justify-content:flex-start}}
+@media(pointer:fine){.chip{min-height:32px}}
+
+/* refresh report */
+table.rep td{vertical-align:top}
+.dim{color:var(--dim);font-size:13px}
+
 /* avatars (Max only) */
 .av{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-top:1px;border:1px solid var(--hair);background:var(--hair);overflow:hidden;font-size:14px;font-weight:500;color:var(--ink)}
 .av img{width:100%;height:100%;object-fit:cover;display:block}

@@ -1,7 +1,9 @@
-// Start-up, state and rendering of the main view.
+// Start-up, state and rendering: main list, chip rows, refresh, report, settings.
 
-import { $, esc, norm, isHex, fmtDate, fmtDateTime, relTime, setStatus, textOn, lowOnGround, resetTheme, choose } from "./ui.js";
+import { $, esc, norm, isHex, fmtDate, fmtDateTime, relTime, today, setStatus, textOn, lowOnGround, resetTheme, choose } from "./ui.js";
 import * as store from "./store.js";
+import * as yt from "./youtube.js";
+import { applyRefresh, refreshMessage } from "./refresh.js";
 
 const THEMES = ["electric", "cyberpunk", "steel"];
 const UNCAT = "uncat";
@@ -10,6 +12,7 @@ const UNCAT = "uncat";
 
 let data = null;    // the subscriptions.json object
 let list = [];      // visible channels: subscribed, not excluded, with computed rank
+let openChips = null; // channel ID whose chip row was opened from its tag
 const ui = { filter: "all", view: "rank", density: "max", q: "" };
 
 try { Object.assign(ui, JSON.parse(localStorage.getItem("ytsubs.ui") || "{}"), { q: "" }); } catch {}
@@ -23,7 +26,7 @@ function isExcluded(id, ch, exclusions) {
   return exclusions.some(x => (x.channelId ? x.channelId === id : norm(x.name) === norm(ch.name)));
 }
 
-/** Newest upload first; before the first refresh, the legacy rank; then name. */
+/** Newest upload first; channels without uploads last; before the first refresh, the legacy rank; then name. */
 function byActivity(a, b) {
   const ta = a.latestUpload ? Date.parse(a.latestUpload) : NaN;
   const tb = b.latestUpload ? Date.parse(b.latestUpload) : NaN;
@@ -57,16 +60,25 @@ function derive() {
 
 const catById = id => data.categories.find(c => c.id === id);
 const countIn = id => list.filter(c => c.cat === id).length;
+const catName = id => (!id || id === UNCAT ? "Uncategorised" : catById(id)?.name ?? "Uncategorised");
 
 /** Fill and text colour for a category (or Uncategorised). */
 function paint(id) {
-  if (id === UNCAT) return { cls: "uncat", style: "" };
+  if (!id || id === UNCAT || !catById(id)) return { cls: "uncat", style: "" };
   const c = catById(id);
-  const fill = isHex(c?.color) ? c.color : "#808080";
+  const fill = isHex(c.color) ? c.color : "#808080";
   return { cls: lowOnGround(fill) ? "low" : "", style: `--c:${fill};--t:${textOn(fill)}` };
 }
 
-const catName = id => (id === UNCAT ? "Uncategorised" : catById(id)?.name ?? "");
+/** A category tag; as a button it opens the chip row of that channel. */
+function tag(catId, chId) {
+  const p = paint(catId);
+  const inner = esc(catName(catId));
+  const cls = `tag ${p.cls === "uncat" ? "uncat" : ""}`;
+  return chId
+    ? `<button type="button" class="${cls} tagb" style="${p.style}" data-pick="${esc(chId)}" aria-expanded="${openChips === chId}" aria-label="Category: ${inner}. Change">${inner}</button>`
+    : `<span class="${cls}" style="${p.style}">${inner}</span>`;
+}
 
 function channelUrl(c) {
   if (/^UC[\w-]{22}$/.test(c.id)) return "https://www.youtube.com/channel/" + c.id;
@@ -74,7 +86,7 @@ function channelUrl(c) {
   return "https://www.youtube.com/results?search_query=" + encodeURIComponent(c.name);
 }
 
-/* ---------- render ---------- */
+/* ---------- render: main list ---------- */
 
 function renderMetrics() {
   $("mN").textContent = list.length;
@@ -121,24 +133,33 @@ function avatar(c) {
   return `<span class="av" aria-hidden="true">${letter}</span>`;
 }
 
-function row(c, grouped) {
-  const p = paint(c.cat);
-  const tag = `<span class="tag ${p.cls === "uncat" ? "uncat" : ""}" style="${p.style}">${esc(catName(c.cat))}</span>`;
+/** Row of category swatches for assigning one channel. */
+function chipRow(c, cols) {
+  const chips = data.categories.map(cat => {
+    const p = paint(cat.id);
+    const on = c.cat === cat.id;
+    return `<button type="button" class="chip" data-assign="${esc(cat.id)}" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(cat.name)}" aria-label="${esc(cat.name)}"><i class="sw8 ${p.cls}" style="${p.style}"></i><span class="cn">${esc(cat.name)}</span></button>`;
+  }).join("");
+  return `<tr class="chips" data-for="${esc(c.id)}"><td class="rk"></td><td colspan="${cols - 1}"><div class="chiprow" role="group" aria-label="Assign ${esc(c.name)} to a category">${chips}</div></td></tr>`;
+}
+
+function row(c, grouped, cols) {
   const latest = c.latestUpload
     ? `<span title="${esc(fmtDateTime(c.latestUpload))}">${esc(relTime(c.latestUpload))}</span>`
     : "";
-  return `<tr>
+  const chips = c.cat === UNCAT || openChips === c.id;
+  return `<tr data-id="${esc(c.id)}"${chips ? ' class="haschips"' : ""}>
     <td class="rk">${String(c.rank).padStart(3, "0")}</td>
     <td class="nm"><div class="nmw">${avatar(c)}<div>
       <a href="${esc(channelUrl(c))}" target="_blank" rel="noopener">${esc(c.name)}</a>
       <span class="hd2">${esc(c.handle)}</span>
       ${c.description ? `<span class="ds">${esc(c.description)}</span>` : ""}
-      ${grouped ? "" : `<span class="ct2">${tag}</span>`}
+      ${grouped ? "" : `<span class="ct2">${tag(c.cat, c.id)}</span>`}
     </div></div></td>
     <td class="hd">${esc(c.handle)}</td>
     <td class="lt">${latest}</td>
-    ${grouped ? "" : `<td class="ct">${tag}</td>`}
-  </tr>`;
+    ${grouped ? "" : `<td class="ct">${tag(c.cat, c.id)}</td>`}
+  </tr>${chips ? chipRow(c, cols) : ""}`;
 }
 
 function renderTable() {
@@ -163,11 +184,11 @@ function renderTable() {
       const g = rows.filter(c => c.cat === id);
       if (!g.length) return "";
       const p = paint(id);
-      return `<tr class="gh"><td colspan="${cols}"><i class="sw8 ${p.cls}" style="${p.style}"></i>${esc(catName(id))}<small>${g.length}</small></td></tr>${g.map(c => row(c, true)).join("")}`;
+      return `<tr class="gh"><td colspan="${cols}"><i class="sw8 ${p.cls}" style="${p.style}"></i>${esc(catName(id))}<small>${g.length}</small></td></tr>${g.map(c => row(c, true, cols)).join("")}`;
     }).join("");
   } else {
     if (ui.view === "name") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "cs"));
-    $("out").innerHTML = rows.map(c => row(c, false)).join("");
+    $("out").innerHTML = rows.map(c => row(c, false, cols)).join("");
   }
 }
 
@@ -196,9 +217,10 @@ function setData(d) {
   applyTheme(d.settings?.theme);
   derive();
   render();
+  updateRefreshButton();
 }
 
-/* ---------- events ---------- */
+/* ---------- events: list ---------- */
 
 function pickFilter(e) {
   const el = e.target.closest("[data-f]");
@@ -222,6 +244,47 @@ document.querySelector(".ctl").addEventListener("click", e => {
 });
 $("q").addEventListener("input", e => { ui.q = e.target.value; renderTable(); });
 
+$("out").addEventListener("click", e => {
+  const pick = e.target.closest("[data-pick]");
+  if (pick) {
+    const id = pick.dataset.pick;
+    openChips = openChips === id ? null : id;
+    const inCell = !!pick.closest(".ct2");
+    renderTable();
+    // Keep focus on the same tag after re-render.
+    const sel = `tr[data-id="${CSS.escape(id)}"] ${inCell ? ".ct2 " : "td.ct "}[data-pick]`;
+    $("out").querySelector(sel)?.focus();
+    return;
+  }
+  const chip = e.target.closest("[data-assign]");
+  if (chip) assign(chip.dataset.id, chip.dataset.assign);
+});
+
+// Escape closes a chip row that was opened from a tag.
+$("out").addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !openChips) return;
+  const id = openChips;
+  openChips = null;
+  renderTable();
+  $("out").querySelector(`tr[data-id="${CSS.escape(id)}"] [data-pick]`)?.focus();
+});
+
+function assign(id, catId) {
+  const ch = data?.channels[id];
+  if (!ch || !catById(catId)) return;
+  if (ch.category === catId) { openChips = null; renderTable(); return; }
+  const wasUncat = !catById(ch.category);
+  // Remember where the keyboard was, to continue with the next uncategorised row.
+  const rowsBefore = [...$("out").querySelectorAll("tr.chips")];
+  const pos = rowsBefore.findIndex(r => r.dataset.for === id);
+  openChips = null;
+  const ok = store.change(d => { d.channels[id].category = catId; }, `Assign ${ch.name} to ${catName(catId)}`);
+  if (!ok) return;
+  const rowsAfter = [...$("out").querySelectorAll("tr.chips")];
+  const target = wasUncat ? rowsAfter[Math.min(pos, rowsAfter.length - 1)] : null;
+  (target?.querySelector(".chip") || $("out").querySelector(`tr[data-id="${CSS.escape(id)}"] [data-pick]`))?.focus();
+}
+
 // Broken avatar image: fall back to the first letter (error events do not bubble, so capture).
 $("out").addEventListener("error", e => {
   const img = e.target;
@@ -231,17 +294,127 @@ $("out").addEventListener("error", e => {
   box.setAttribute("aria-hidden", "true");
 }, true);
 
-/* ---------- views: main list / settings ---------- */
+/* ---------- views: main list / settings / report ---------- */
 
 let view = "main";
 function showView(v) {
   view = v;
   $("vMain").hidden = v !== "main";
   $("vSettings").hidden = v !== "settings";
+  $("vReport").hidden = v !== "report";
   $("nSettings").setAttribute("aria-pressed", v === "settings");
-  if (v === "settings") { fillRepoForm(); $("setT").scrollIntoView({ block: "nearest" }); }
+  if (v === "settings") { fillRepoForm(); updateAccount(); $("setT").scrollIntoView({ block: "nearest" }); }
+  if (v === "report") { $("repT").focus({ preventScroll: true }); $("repT").scrollIntoView({ block: "nearest" }); }
 }
 $("nSettings").addEventListener("click", () => showView(view === "settings" ? "main" : "settings"));
+$("repClose").addEventListener("click", () => showView("main"));
+
+/* ---------- Google sign-in ---------- */
+
+function updateAccount() {
+  const name = yt.account();
+  $("gAcct").textContent = name || (yt.ready() ? "Not signed in" : "Google sign-in not available");
+  $("account").textContent = name || "Not signed in";
+  $("gIn").disabled = !yt.ready() || yt.isSignedIn();
+  $("gOut").disabled = !yt.isSignedIn();
+}
+
+$("gIn").addEventListener("click", () => {
+  yt.signIn()   // opened directly in the click: Safari blocks popups opened later
+    .then(() => { updateAccount(); setStatus("Signed in to Google", "ok"); })
+    .catch(e => { updateAccount(); setStatus(e.message, "error"); });
+});
+$("gOut").addEventListener("click", () => { yt.signOut(); updateAccount(); setStatus("Signed out of Google"); });
+
+/* ---------- refresh ---------- */
+
+let refreshing = false;
+
+function updateRefreshButton() {
+  const b = $("nRefresh");
+  b.disabled = refreshing || !yt.ready() || !data;
+  b.title = !yt.ready() ? "Google sign-in not available" : store.readOnlyReason() ? "Needs the GitHub token (Settings)" : "";
+  b.textContent = refreshing ? "Refreshing…" : "Refresh";
+}
+
+const progressText = p =>
+  `Subscriptions ${p.subs[0]}/${p.subs[1] || "…"} · Channels ${p.channels[0]}/${p.channels[1] || "…"} · Uploads ${p.uploads[0]}/${p.uploads[1] || "…"}`;
+
+$("nRefresh").addEventListener("click", () => {
+  if (refreshing || !data) return;
+  if (store.readOnlyReason()) { setStatus("Refresh needs the GitHub token to save. Add it in Settings.", "error"); return; }
+  // Start the sign-in synchronously inside the click (Safari popup rule), then continue.
+  const signing = yt.isSignedIn() ? Promise.resolve() : yt.signIn();
+  runRefresh(signing);
+});
+
+async function runRefresh(signing) {
+  refreshing = true;
+  updateRefreshButton();
+  try {
+    setStatus("Signing in to Google…");
+    await signing;
+    updateAccount();
+    setStatus("Reading YouTube…");
+    const res = await yt.fetchAll(p => setStatus(progressText(p)));
+    let report = null;
+    // Only now, with the complete result, is anything changed (no partial saves).
+    const ok = store.change(
+      d => { report = applyRefresh(d, res.channels, today(), store.isoNow()); },
+      () => refreshMessage(report),
+    );
+    if (!ok) return;
+    report.units = res.units;
+    store.flush();
+    renderReport(report);
+    showView("report");
+  } catch (e) {
+    setStatus(e.message || "Refresh failed.", "error");
+    updateAccount();
+  } finally {
+    refreshing = false;
+    updateRefreshButton();
+  }
+}
+
+/* ---------- refresh report ---------- */
+
+function repTable(title, items, cols) {
+  if (!items.length) return "";
+  return `<div class="sub"><span class="lbl">${esc(title)} (${items.length})</span></div>
+    <table class="rep"><thead><tr>${cols.map(c => `<th${c.cls ? ` class="${c.cls}"` : ""}>${esc(c.head)}</th>`).join("")}</tr></thead>
+    <tbody>${items.map(it => `<tr>${cols.map(c => `<td${c.cls ? ` class="${c.cls}"` : ""}>${c.cell(it)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function renderReport(r) {
+  const name = it => esc(it.name);
+  const cat = it => tag(it.category);
+  const facts = [
+    ["Before", r.before], ["After", r.after], ["From YouTube", r.fetched],
+    ["Excluded", r.excluded.length ? `${r.excluded.length}: ${r.excluded.map(x => x.name).join(", ")}` : 0],
+    ["API units used", r.units],
+  ];
+  $("repBody").innerHTML =
+    `<div class="form">${facts.map(([k, v]) => `<span class="fl">${esc(k)}</span><div class="fv"><span class="ro">${esc(v)}</span></div>`).join("")}</div>` +
+    (r.added.length + r.back.length + r.removed.length + r.renamed.length + r.notFound.length + r.matched.length === 0
+      ? `<p class="empty">No changes since the last refresh.</p>` : "") +
+    repTable("Added: in Uncategorised", r.added, [{ head: "Channel", cell: name }]) +
+    repTable("Back: category restored", r.back, [{ head: "Channel", cell: name }, { head: "Category", cls: "ct", cell: cat }]) +
+    repTable("Removed: unsubscribed", r.removed, [{ head: "Channel", cell: name }, { head: "Category", cls: "ct", cell: cat }]) +
+    repTable("Renamed", r.renamed, [
+      { head: "Before", cell: it => `${esc(it.oldName)} <span class="dim">${esc(it.oldHandle)}</span>` },
+      { head: "Now", cell: it => `${esc(it.name)} <span class="dim">${esc(it.handle)}</span>` },
+    ]) +
+    repTable("Old list: not found on YouTube", r.notFound, [
+      { head: "Channel", cell: it => `${esc(it.name)} <span class="dim">${esc(it.handle)}</span>` },
+      { head: "Category", cls: "ct", cell: cat },
+    ]) +
+    repTable("Old list: matched", r.matched, [
+      { head: "Channel", cell: name },
+      { head: "By", cell: it => esc(it.by) },
+      { head: "Category", cls: "ct", cell: cat },
+    ]);
+}
 
 /* ---------- settings: GitHub connection ---------- */
 
@@ -274,6 +447,7 @@ $("repoForm").addEventListener("submit", async e => {
   fillRepoForm();
   showResult("Saved. Loading the data file…", true);
   const ok = await store.reconnect();
+  updateRefreshButton();
   showResult(ok ? "Saved and loaded from GitHub." : $("stText").textContent, !!ok);
 });
 
@@ -294,6 +468,7 @@ $("gForget").addEventListener("click", async () => {
   store.setToken("");
   fillRepoForm();
   await store.reconnect();
+  updateRefreshButton();
   showResult("Token removed from this browser.", true);
 });
 
@@ -318,6 +493,9 @@ store.connect({
 });
 
 renderControls();
+updateAccount();
+yt.init().then(() => { updateAccount(); updateRefreshButton(); });
 store.init().then(() => {
+  updateRefreshButton();
   if (!data) $("out").innerHTML = `<tr><td class="empty" colspan="5">No data loaded. Open Settings and connect the data repo.</td></tr>`;
 });

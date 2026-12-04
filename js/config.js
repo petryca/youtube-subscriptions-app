@@ -2,8 +2,8 @@
 // Never put tokens or secrets here: the GitHub token is entered in Settings and kept in localStorage.
 
 export const config = {
-  // Google Cloud > Credentials > OAuth client ID (Web application). Filled in at phase 4.
-  googleClientId: "",
+  // Google Cloud > Credentials > OAuth client ID (Web application, Internal).
+  googleClientId: "676104604039-l43hntoi8ks4aavbht44juer9efak0o0.apps.googleusercontent.com",
 
   // Default data repo; can be changed in Settings.
   dataRepo: {

@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -25,7 +26,7 @@
   </div>
   <div class="hr">
     <div class="status" id="status" role="status" aria-live="polite"><span class="lbl">Status</span><span id="stText">Loading…</span></div>
-    <button class="nav" id="nRefresh" type="button" disabled title="Available in phase 4">Refresh</button>
+    <button class="nav" id="nRefresh" type="button" disabled>Refresh</button>
     <button class="nav" id="nCats" type="button" disabled title="Available in phase 5">Categories</button>
     <button class="nav" id="nSettings" type="button" aria-pressed="false" aria-controls="vSettings">Settings</button>
   </div>
@@ -62,7 +63,12 @@
 
   <div class="sub"><span class="lbl">Google</span></div>
   <div class="form">
-    <span class="fl">Account</span><div class="fv"><span class="ro">Sign-in comes with Refresh (phase 4).</span></div>
+    <span class="fl">YouTube account</span><div class="fv"><span class="ro" id="gAcct">Not signed in</span></div>
+  </div>
+  <p class="note">Read-only access to YouTube (scope youtube.readonly). The sign-in lasts about an hour and is kept in memory only; Refresh asks again when needed.</p>
+  <div class="acts">
+    <button class="btn" type="button" id="gIn">Sign in with Google</button>
+    <button class="btn" type="button" id="gOut">Sign out</button>
   </div>
 
   <div class="sub"><span class="lbl">GitHub data repo</span></div>
@@ -84,6 +90,12 @@
   <div class="sub"><span class="lbl">Backup</span></div>
   <p class="note">Every save is a commit in the data repo, so its history is the undo history. Download a copy for an extra local backup.</p>
   <div class="acts"><button class="btn" type="button" id="dlJson">Download JSON</button></div>
+</section>
+
+<section id="vReport" class="view" hidden aria-labelledby="repT">
+  <div class="sh"><h2 id="repT" tabindex="-1">Refresh report</h2></div>
+  <div id="repBody"></div>
+  <div class="acts"><button class="btn pri" type="button" id="repClose">Back to the list</button></div>
 </section>
 
 <footer>

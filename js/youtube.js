@@ -2,7 +2,8 @@
 //
 // READ-ONLY. The only scope ever requested is youtube.readonly, and this module only
 // calls list methods (subscriptions.list, channels.list, playlistItems.list).
-// The access token lives in memory only (about 1 hour); no refresh tokens, no secret.
+// The access token (about 1 hour) is kept in localStorage until it expires, so a reload or
+// reopening the Dock app within that hour needs no new sign-in. No refresh tokens, no secret.
 
 import { config } from "./config.js";
 
@@ -14,6 +15,22 @@ let tokenClient = null;
 let token = null;          // { value, expires }
 let pending = null;        // { resolve, reject } of the sign-in in progress
 let accountName = "";
+
+/* The stored sign-in: { value, expires, name }. Dropped when expired, on sign-out and on a 401. */
+const KEY = "ytsubs.google";
+function save() {
+  try {
+    if (token) localStorage.setItem(KEY, JSON.stringify({ ...token, name: accountName }));
+    else localStorage.removeItem(KEY);
+  } catch {}
+}
+try {
+  const t = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (t && typeof t.value === "string" && Date.now() < t.expires) {
+    token = { value: t.value, expires: t.expires };
+    accountName = typeof t.name === "string" ? t.name : "";
+  } else localStorage.removeItem(KEY);
+} catch {}
 
 export class YtError extends Error {
   constructor(message, kind) { super(message); this.kind = kind; }   // kind: auth | quota | network | api
@@ -62,9 +79,10 @@ export function signIn() {
 }
 
 export function signOut() {
-  if (token) google.accounts.oauth2.revoke(token.value, () => {});
+  if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token.value, () => {});
   token = null;
   accountName = "";
+  save();
 }
 
 async function loadAccountName() {
@@ -74,6 +92,7 @@ async function loadAccountName() {
   } catch {
     accountName = "Signed in";
   }
+  save();
 }
 
 /* ---------- API ---------- */
@@ -93,7 +112,7 @@ async function get(resource, params) {
   if (res.ok) return res.json();
   let reason = "";
   try { reason = (await res.json()).error?.errors?.[0]?.reason || ""; } catch {}
-  if (res.status === 401) { token = null; throw new YtError("Google sign-in expired. Click Refresh to sign in again.", "auth"); }
+  if (res.status === 401) { token = null; save(); throw new YtError("Google sign-in expired. Click Refresh to sign in again.", "auth"); }
   if (reason === "quotaExceeded" || reason === "dailyLimitExceeded") throw new YtError("YouTube API daily quota used up. Try again tomorrow (quota resets at midnight Pacific time).", "quota");
   const e = new YtError(`YouTube API error ${res.status}${reason ? ` (${reason})` : ""}.`, "api");
   e.status = res.status;

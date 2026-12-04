@@ -41,6 +41,8 @@ The first lines of `style.css`:
 
 The token is kept in the browser's `localStorage` only and sent only to `api.github.com`.
 
+The Google access token (read-only, about 1 hour) is also kept in `localStorage` until it expires, so reloading or reopening the Dock app within the hour needs no new sign-in. Settings > Sign out ends it at once.
+
 ### 3. Mac: Dock app
 1. Open the app URL in Safari, then **File > Add to Dock**.
 2. Open the Dock app once and paste the GitHub token in Settings (a Dock app has its own storage, separate from Safari).
